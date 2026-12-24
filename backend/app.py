@@ -31,13 +31,14 @@ def run(cmd):
 
 
 def probe_duration(path):
-    # Container duration can be N/A for some phone-recorded media.
+    # First use container/stream metadata.
     p = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=duration",
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=duration:stream=avg_frame_rate:stream=nb_frames:stream=tags",
          "-of", "json", str(path)],
         capture_output=True, text=True, check=True
     )
     import json
+    import re
     try:
         data = json.loads(p.stdout or "{}")
     except json.JSONDecodeError:
@@ -56,10 +57,38 @@ def probe_duration(path):
                 values.append(float(raw))
             except (TypeError, ValueError):
                 pass
+        tags = stream.get("tags") or {}
+        for tag_value in tags.values():
+            match = re.search(r"(?:^|\\s)(\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?)", str(tag_value))
+            if match:
+                h, m, s = match.group(1).split(":")
+                values.append(int(h) * 3600 + int(m) * 60 + float(s))
+        frames = stream.get("nb_frames")
+        rate = stream.get("avg_frame_rate")
+        try:
+            if frames not in (None, "", "N/A") and rate and rate != "0/0":
+                numerator, denominator = map(float, rate.split("/"))
+                if numerator > 0 and denominator > 0:
+                    values.append(float(frames) * denominator / numerator)
+        except (TypeError, ValueError, ZeroDivisionError):
+            pass
     values = [v for v in values if np.isfinite(v) and v > 0]
-    if not values:
-        raise ValueError(f"Could not read media duration for {Path(path).name}")
-    return max(0.1, max(values))
+    if values:
+        return max(0.1, max(values))
+    # Fallback: fully decode the media and read FFmpeg's final timestamp.
+    decoded = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(path), "-map", "0:v:0?", "-map", "0:a:0?",
+         "-f", "null", "-"],
+        capture_output=True, text=True
+    )
+    output = (decoded.stderr or "") + "\\n" + (decoded.stdout or "")
+    stamps = re.findall(r"time=(\\d{2}):(\\d{2}):(\\d{2}(?:\\.\\d+)?)", output)
+    if stamps:
+        h, m, s = stamps[-1]
+        duration = int(h) * 3600 + int(m) * 60 + float(s)
+        if duration > 0:
+            return duration
+    raise ValueError(f"Could not determine media duration for {Path(path).name}; FFmpeg could not decode a usable timestamp")
 
 
 def audio_beats(path, duration):
