@@ -12,14 +12,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.background import BackgroundTask
 
 app = FastAPI(title="FrameEdit Render API", version="0.1.0")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type", "x-api-key"])
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["*"], allow_headers=["*"], expose_headers=["X-FrameEdit-Stats"], max_age=600)
 MAX_BYTES = 100 * 1024 * 1024
 AUDIO_MAX = 30 * 1024 * 1024
 
 
 def check_key(value):
-    expected = os.getenv("FRAMEEDIT_API_KEY", "")
-    if expected and value != expected:
+    expected = os.getenv("FRAMEEDIT_API_KEY", "").strip()
+    supplied = (value or "").strip()
+    if expected and supplied != expected:
         raise HTTPException(401, "Invalid API key")
 
 
@@ -165,7 +166,7 @@ def root():
 
 @app.get("/health")
 def health():
-    return {"status": "online", "renderer": "ffmpeg-beat-cut-mvp"}
+    return {"status": "online", "renderer": "ffmpeg-beat-cut-mvp", "edit_endpoint": "/edit", "api_key_configured": bool(os.getenv("FRAMEEDIT_API_KEY", "").strip())}
 
 
 @app.post("/edit")
