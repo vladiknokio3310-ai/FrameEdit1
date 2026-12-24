@@ -1,9 +1,20 @@
-# FrameEdit backend (beat-cut MVP)
+# FrameEdit backend
 
-FastAPI + FFmpeg backend for a real first-pass music edit. It detects audio transients and visual shot changes, builds a beat-aware cut list, renders an MP4, and attaches the supplied soundtrack.
+FastAPI + FFmpeg + OpenCV beat-aware editing API.
+
+## Deploy free on Render
+
+1. Open https://dashboard.render.com/blueprints
+2. Choose **New Blueprint Instance** and connect the GitHub repository `vladiknokio3310-ai/FrameEdit1`.
+3. Render reads the root `render.yaml`. When prompted, enter a strong random value for `FRAMEEDIT_API_KEY` and create the service.
+4. Wait for the first Docker build to finish. Copy the service's public `https://....onrender.com` URL.
+5. On the FrameEdit website, paste that URL and the same API key, then check the server.
+
+The free Render service sleeps after 15 minutes without traffic and can take about a minute to wake. It has only 512 MB RAM, so start with short source clips. Free services have ephemeral disk and may restart. This is a hobby/testing deployment, not guaranteed always-on hosting.
 
 ## Run locally
-Requires Python 3.11+, FFmpeg and FFprobe on PATH.
+
+Requires Python 3.11+ and FFmpeg/FFprobe on PATH.
 
 ```bash
 pip install -r requirements.txt
@@ -11,10 +22,11 @@ export FRAMEEDIT_API_KEY="choose-a-long-random-secret"
 uvicorn app:app --host 0.0.0.0 --port 7860
 ```
 
+## Endpoints
+
 - `GET /health`
-- `POST /edit`: multipart fields `video` and `audio`; optional `style` (`anime`, `clean`, `dark`).
-- Header `x-api-key` must match `FRAMEEDIT_API_KEY` when configured.
+- `POST /edit`: multipart fields `video`, `audio`, `style` (`anime`, `dark`, `clean`); header `x-api-key`.
 
-The renderer estimates beat onsets from audio energy and visual shot changes from frame histograms. It creates chronological hard cuts near detected beats, applies a restrained grade, crops to vertical 9:16, and muxes the soundtrack. This is an algorithmic MVP, **not** a generative AI model: it does not understand character identity/story, synthesize footage, or guarantee professional speed ramps/transitions. Beat detection is approximate. Large videos need a machine with enough CPU, RAM and disk. Set upload limits at the hosting layer too.
+The renderer estimates audio transients and visual shot changes, creates chronological cuts near detected beats, applies a color grade, crops to vertical 9:16, adds the supplied soundtrack and renders MP4. Output is capped at 45 seconds and rendered at 720x1280 to reduce CPU/memory pressure.
 
-Deploy the Dockerfile to a container host that permits FFmpeg. Free hosting may sleep, impose CPU/time limits, or have no GPU; this renderer does not require a GPU. Do not expose a public endpoint without setting a strong API key and HTTPS.
+This is an algorithmic MVP, not a generative AI model. It does not understand character identity/story, synthesize footage, guarantee professional beat sync, or provide complex speed ramps and transitions. Beat detection is approximate.
