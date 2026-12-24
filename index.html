@@ -11,20 +11,55 @@ main{width:min(920px,100%);margin:auto;padding:28px 18px 60px}.top{display:flex;
 .panel{background:linear-gradient(145deg,#171a2a,#10121d);border:1px solid var(--line);border-radius:22px;padding:20px;margin:16px 0;box-shadow:0 18px 55px #0003}.panel h2{font-size:16px;margin:0 0 14px}.drop{display:block;border:1px dashed #555c7c;background:#0c0e18;border-radius:16px;padding:28px 14px;text-align:center;cursor:pointer}.drop:focus-within,.drop:hover{border-color:var(--cyan)}.drop strong{display:block;font-size:15px}.drop small{display:block;color:var(--muted);margin-top:5px}.drop input{max-width:100%;margin-top:14px;color:var(--muted)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin-top:14px}.field label{font-size:12px;color:var(--muted)}input[type=text],input[type=password],input[type=number]{width:100%;background:#0b0d17;border:1px solid var(--line);color:var(--text);border-radius:11px;padding:12px;font:inherit;min-width:0}
 button{border:0;border-radius:12px;padding:14px 18px;background:linear-gradient(100deg,var(--violet),#5b7cff);color:white;font-weight:800;font-size:15px;width:100%;margin-top:18px;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.note{font-size:12px;color:var(--muted);margin-top:12px}.file-name{color:var(--cyan);font-size:13px;margin-top:10px;overflow-wrap:anywhere}.log{white-space:pre-wrap;overflow-wrap:anywhere;background:#080a12;border:1px solid var(--line);padding:12px;border-radius:12px;color:#c9d1ea;font-size:12px;min-height:44px;margin-top:14px}.bar{height:6px;background:#282c40;border-radius:99px;overflow:hidden;margin-top:12px;display:none}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--cyan));transition:width .2s}
-footer{color:#717992;text-align:center;font-size:11px;margin-top:30px}
+textarea{width:100%;min-height:120px;resize:vertical;background:#0b0d17;border:1px solid var(--line);color:var(--text);border-radius:11px;padding:12px;font:13px/1.5 system-ui}.metric{display:inline-flex;gap:6px;align-items:center;background:#0b0d17;border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin:10px 6px 0 0;font-size:13px}.metric b{color:var(--cyan)}\nfooter{color:#717992;text-align:center;font-size:11px;margin-top:30px}
 @media(max-width:560px){main{padding:20px 14px 40px}.row{grid-template-columns:1fr}.panel{padding:16px}.top{margin-bottom:28px}}
 </style>
 </head>
 <body><main>
 <header class="top"><div class="brand">FRAME<span>EDIT</span></div><div class="status" id="status">● API не подключён</div></header>
-<section class="hero"><div class="eyebrow">AI VIDEO WORKSPACE</div><h1>Твой эдит.<br><span style="color:var(--cyan)">Твой ритм.</span></h1><p>Загрузи видео и подготовь его для плавного монтажа. Сейчас доступен модуль RIFE для интерполяции кадров ×2; автоматическая сборка полноценного anime edit будет следующим этапом.</p></section>
+<section class="hero"><div class="eyebrow">AI VIDEO WORKSPACE</div><h1>Твой эдит.<br><span style="color:var(--cyan)">Твой ритм.</span></h1><p>Загрузи видео и музыку: FrameEdit сможет определить темп и музыкальные акценты, подготовить монтажный план, а RIFE отдельно повысит плавность кадров. Полная автоматическая сборка видео пока находится в разработке.</p></section>
 <section class="panel"><h2>01 / Исходное видео</h2><label class="drop"><strong>Выбери видео на телефоне</strong><small>MP4, MOV, WEBM · до 500 МБ</small><input id="video" type="file" accept="video/*"></label><div class="file-name" id="fileName">Файл не выбран</div>
 <p class="note">Режим обработки: RIFE ×2 · FP16 · оптимизация для GPU Tesla T4 (параметры задаются сервером).</p></section>
-<section class="panel"><h2>02 / Подключение RIFE-сервера</h2><div class="field"><label for="endpoint">Адрес API (Colab + Cloudflare Tunnel)</label><input id="endpoint" type="text" placeholder="https://....trycloudflare.com"></div><div class="field"><label for="apiKey">API-ключ</label><input id="apiKey" type="password" placeholder="Вставь ключ из своей Colab-сессии" autocomplete="off"></div><p class="note">Адрес Quick Tunnel меняется после перезапуска Colab. Ключ хранится только в памяти этой страницы и не отправляется никуда, кроме указанного API.</p><button id="check">Проверить соединение</button><button id="process">Улучшить плавность (RIFE ×2)</button><div class="bar" id="bar"><i id="progress"></i></div><div class="log" id="log">Ожидаю видео и подключение к серверу.</div></section>
+<section class="panel"><h2>02 / Музыка и ритм</h2>
+<label class="drop"><strong>Выбери музыку для эдита</strong><small>MP3, WAV, M4A, OGG · до 80 МБ</small><input id="audio" type="file" accept="audio/*"></label>
+<div class="file-name" id="audioName">Музыка не выбрана</div>
+<button id="analyze" type="button">Анализировать ритм</button>
+<div id="analysisResult" class="log">После анализа здесь появятся примерный BPM и найденные музыкальные акценты.</div>
+<div class="field"><label for="editPrompt">Автоматический промпт монтажёру</label><textarea id="editPrompt" readonly placeholder="Сначала проанализируй музыкальный трек."></textarea></div>
+<button id="copyPrompt" type="button" disabled>Скопировать монтажный промпт</button>
+<p class="note">Анализ выполняется прямо в браузере: аудио не загружается на сторонний сервер. BPM — оценка по музыкальным акцентам, возможна ошибка на треках со сложным ритмом.</p>
+</section>
+<section class="panel"><h2>03 / Подключение RIFE-сервера</h2><div class="field"><label for="endpoint">Адрес API (Colab + Cloudflare Tunnel)</label><input id="endpoint" type="text" placeholder="https://....trycloudflare.com"></div><div class="field"><label for="apiKey">API-ключ</label><input id="apiKey" type="password" placeholder="Вставь ключ из своей Colab-сессии" autocomplete="off"></div><p class="note">Адрес Quick Tunnel меняется после перезапуска Colab. Ключ хранится только в памяти этой страницы и не отправляется никуда, кроме указанного API.</p><button id="check">Проверить соединение</button><button id="process">Улучшить плавность (RIFE ×2)</button><div class="bar" id="bar"><i id="progress"></i></div><div class="log" id="log">Ожидаю видео и подключение к серверу.</div></section>
 <footer>FRAMEEDIT · Экспериментальная сборка · Обработка выполняется на подключённом сервере</footer>
 </main>
 <script>
-const $=id=>document.getElementById(id);let selected=null;
+const $=id=>document.getElementById(id);let selected=null,audioFile=null,beatData=null;
+$('audio').addEventListener('change',e=>{audioFile=e.target.files[0]||null;beatData=null;$('audioName').textContent=audioFile?audioFile.name+' · '+(audioFile.size/1024/1024).toFixed(1)+' МБ':'Музыка не выбрана';$('analysisResult').textContent='Нажми «Анализировать ритм».';$('editPrompt').value='';$('copyPrompt').disabled=true;});
+$('analyze').addEventListener('click',async()=>{
+ if(!audioFile){$('analysisResult').textContent='Сначала выбери музыкальный файл.';return}
+ if(audioFile.size>80*1024*1024){$('analysisResult').textContent='Файл больше 80 МБ. Выбери аудио поменьше.';return}
+ const btn=$('analyze');btn.disabled=true;$('analysisResult').textContent='Анализирую аудио в браузере…';
+ let ctx;
+ try{
+  const bytes=await audioFile.arrayBuffer();ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const buffer=await ctx.decodeAudioData(bytes);if(buffer.duration>300)throw Error('Пока поддерживаются треки длительностью до 5 минут.');
+  const channel=buffer.getChannelData(0),rate=buffer.sampleRate,hop=1024,env=[];
+  for(let i=0;i<channel.length;i+=hop){let sum=0,end=Math.min(i+hop,channel.length);for(let j=i;j<end;j+=4)sum+=channel[j]*channel[j];env.push(Math.sqrt(sum/Math.max(1,Math.ceil((end-i)/4))))}
+  const flux=env.map((v,i)=>Math.max(0,v-(env[i-1]||0))),smooth=flux.map((_,i)=>{let s=0,n=0;for(let k=Math.max(0,i-2);k<=Math.min(flux.length-1,i+2);k++){s+=flux[k];n++}return s/n});
+  const mean=smooth.reduce((a,b)=>a+b,0)/Math.max(1,smooth.length),variance=smooth.reduce((a,b)=>a+(b-mean)**2,0)/Math.max(1,smooth.length),threshold=mean+Math.sqrt(variance)*0.45;
+  const peaks=[];for(let i=2;i<smooth.length-2;i++){if(smooth[i]>threshold&&smooth[i]>=smooth[i-1]&&smooth[i]>smooth[i+1]&&(!peaks.length||i-peaks[peaks.length-1]>Math.round(.20*rate/hop)))peaks.push(i)}
+  if(peaks.length<4)throw Error('Не удалось уверенно найти ритм. Попробуй более ритмичный трек или WAV/MP3.');
+  const minLag=Math.floor(60/180*rate/hop),maxLag=Math.ceil(60/70*rate/hop);let bestLag=minLag,bestScore=-1;
+  for(let lag=minLag;lag<=maxLag;lag++){let score=0;for(let i=lag;i<smooth.length;i++)score+=smooth[i]*smooth[i-lag];if(score>bestScore){bestScore=score;bestLag=lag}}
+  let bpm=Math.round(60*rate/(hop*bestLag));if(bpm<85)bpm*=2;if(bpm>175)bpm=Math.round(bpm/2);
+  const seconds=peaks.map(i=>+(i*hop/rate).toFixed(3));beatData={bpm,seconds,duration:buffer.duration};
+  $('analysisResult').innerHTML='';const summary=document.createElement('div');summary.textContent='Ритм найден. Примерный темп: '+bpm+' BPM. Акцентов обнаружено: '+peaks.length+'. Длительность: '+Math.floor(buffer.duration/60)+':'+String(Math.floor(buffer.duration%60)).padStart(2,'0')+'.';$('analysisResult').appendChild(summary);
+  const prompt='Создай динамичный anime edit по исходному видео под выбранный трек ('+bpm+' BPM, длительность '+buffer.duration.toFixed(1)+' сек). Используй найденные музыкальные акценты для синхронизации резких склеек, speed ramps и коротких вспышек. Сохраняй сюжетную последовательность и читаемость персонажей. Чередуй крупные планы и динамичные кадры, добавь аккуратный motion blur, контрастную цветокоррекцию и переходы по движению. Не превращай ролик в слайд-шоу; не добавляй случайные кадры и не закрывай персонажей эффектами. Финальный монтаж должен совпадать с ритмом музыки.';
+  $('editPrompt').value=prompt;$('copyPrompt').disabled=false;
+ }catch(e){$('analysisResult').textContent='Ошибка анализа: '+e.message;}finally{if(ctx)await ctx.close().catch(()=>{});btn.disabled=false}
+});
+$('copyPrompt').addEventListener('click',async()=>{if(!$('editPrompt').value)return;try{await navigator.clipboard.writeText($('editPrompt').value);$('copyPrompt').textContent='Скопировано!';setTimeout(()=>$('copyPrompt').textContent='Скопировать монтажный промпт',1800)}catch(e){$('editPrompt').select();$('analysisResult').textContent='Выделил промпт — скопируй его вручную.'}});
+
 function api(){return $('endpoint').value.trim().replace(/\/+$/,'')}
 function log(s){$('log').textContent=s}
 $('video').addEventListener('change',e=>{selected=e.target.files[0]||null;$('fileName').textContent=selected?selected.name+' · '+(selected.size/1024/1024).toFixed(1)+' МБ':'Файл не выбран';});
