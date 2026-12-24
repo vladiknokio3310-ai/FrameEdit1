@@ -6,7 +6,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.background import BackgroundTask
@@ -167,7 +167,7 @@ def health():
 
 @app.post("/edit")
 async def edit(video: UploadFile = File(...), audio: UploadFile = File(...),
-               style: str = "anime", x_api_key: str = Header(default="")):
+               style: str = Form(default="anime"), x_api_key: str = Header(default="")):
     check_key(x_api_key)
     if style not in {"anime", "dark", "clean"}:
         raise HTTPException(400, "Unknown style")
