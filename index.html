@@ -19,9 +19,9 @@ textarea{width:100%;min-height:120px;resize:vertical;background:#0b0d17;border:1
 <header class="top"><div class="brand">FRAME<span>EDIT</span></div><div class="status" id="status">● API не подключён</div></header>
 <section class="hero"><div class="eyebrow">AI VIDEO WORKSPACE</div><h1>Твой эдит.<br><span style="color:var(--cyan)">Твой ритм.</span></h1><p>Загрузи видео и музыку: FrameEdit анализирует музыкальные акценты, выбирает точки склеек и собирает вертикальный MP4 с выбранной цветокоррекцией. Это алгоритмический MVP — генеративная AI-обработка и сложные speed ramps пока не подключены.</p></section>
 <section class="panel"><h2>01 / Исходное видео</h2><label class="drop"><strong>Выбери видео на телефоне</strong><small>MP4, MOV, WEBM · до 100 МБ</small><input id="video" type="file" accept="video/*"></label><div class="file-name" id="fileName">Файл не выбран</div>
-<p class="note">Режим обработки: RIFE ×2 · FP16 · оптимизация для GPU Tesla T4 (параметры задаются сервером).</p></section>
+<p class="note">Монтажный движок: анализ аудио + поиск смен сцен + склейка под акценты + цветокоррекция.</p></section>
 <section class="panel"><h2>02 / Музыка и ритм</h2>
-<label class="drop"><strong>Выбери музыку для эдита</strong><small>MP3, WAV, M4A, OGG · до 80 МБ</small><input id="audio" type="file" accept="audio/*"></label>
+<label class="drop"><strong>Выбери музыку для эдита</strong><small>MP3, WAV, M4A, OGG · до 30 МБ</small><input id="audio" type="file" accept="audio/*"></label>
 <div class="file-name" id="audioName">Музыка не выбрана</div>
 <button id="analyze" type="button">Анализировать ритм</button>
 <div id="analysisResult" class="log">После анализа здесь появятся примерный BPM и найденные музыкальные акценты.</div>
@@ -37,7 +37,7 @@ const $=id=>document.getElementById(id);let selected=null,audioFile=null,beatDat
 $('audio').addEventListener('change',e=>{audioFile=e.target.files[0]||null;beatData=null;$('audioName').textContent=audioFile?audioFile.name+' · '+(audioFile.size/1024/1024).toFixed(1)+' МБ':'Музыка не выбрана';$('analysisResult').textContent='Нажми «Анализировать ритм».';$('editPrompt').value='';$('copyPrompt').disabled=true;});
 $('analyze').addEventListener('click',async()=>{
  if(!audioFile){$('analysisResult').textContent='Сначала выбери музыкальный файл.';return}
- if(audioFile.size>80*1024*1024){$('analysisResult').textContent='Файл больше 80 МБ. Выбери аудио поменьше.';return}
+ if(audioFile.size>30*1024*1024){$('analysisResult').textContent='Файл больше 30 МБ. Выбери аудио поменьше.';return}
  const btn=$('analyze');btn.disabled=true;$('analysisResult').textContent='Анализирую аудио в браузере…';
  let ctx;
  try{
