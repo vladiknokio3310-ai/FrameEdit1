@@ -59,7 +59,7 @@ def probe_duration(path):
                 pass
         tags = stream.get("tags") or {}
         for tag_value in tags.values():
-            match = re.search(r"(?:^|\\s)(\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?)", str(tag_value))
+            match = re.search(r"(?:^|\s)(\d{2}:\d{2}:\d{2}(?:\.\d+)?)", str(tag_value))
             if match:
                 h, m, s = match.group(1).split(":")
                 values.append(int(h) * 3600 + int(m) * 60 + float(s))
@@ -81,8 +81,8 @@ def probe_duration(path):
          "-f", "null", "-"],
         capture_output=True, text=True
     )
-    output = (decoded.stderr or "") + "\\n" + (decoded.stdout or "")
-    stamps = re.findall(r"time=(\\d{2}):(\\d{2}):(\\d{2}(?:\\.\\d+)?)", output)
+    output = (decoded.stderr or "") + "\n" + (decoded.stdout or "")
+    stamps = re.findall(r"time=(\d{2}):(\d{2}):(\d{2}(?:\.\d+)?)", output)
     if stamps:
         h, m, s = stamps[-1]
         duration = int(h) * 3600 + int(m) * 60 + float(s)
