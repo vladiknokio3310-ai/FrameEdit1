@@ -41,7 +41,7 @@ def probe_duration(path):
 def audio_beats(path, duration):
     # Decode mono PCM; positive short-term energy changes approximate transients.
     p = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", "11025",
+        ["ffmpeg", "-v", "error", "-i", str(path), "-t", "45", "-ac", "1", "-ar", "11025",
          "-f", "f32le", "pipe:1"], capture_output=True, check=True
     )
     signal = np.frombuffer(p.stdout, dtype=np.float32)
@@ -78,6 +78,8 @@ def visual_cuts(path, duration):
     while True:
         ok, frame = cap.read()
         if not ok:
+            break
+        if frame_no / fps >= min(duration, 45.0):
             break
         if frame_no % stride == 0:
             small = cv2.resize(frame, (64, 36))
@@ -133,12 +135,13 @@ def render(video, audio, output, style):
     }
     filters = []
     labels = []
+    filters.append("[0:v]split=" + str(len(timeline)) + "".join(f"[src{i}]" for i in range(len(timeline))))
     for i, (start, end) in enumerate(timeline):
         label = f"v{i}"
         filters.append(
-            f"[0:v]trim=start={start:.3f}:end={end:.3f},setpts=PTS-STARTPTS,"
-            f"scale=1080:1920:force_original_aspect_ratio=increase,"
-            f"crop=1080:1920,fps=30,{grades.get(style, grades['anime'])}[{label}]"
+            f"[src{i}]trim=start={start:.3f}:end={end:.3f},setpts=PTS-STARTPTS,"
+            f"scale=720:1280:force_original_aspect_ratio=increase,"
+            f"crop=720:1280,fps=30,{grades.get(style, grades['anime'])}[{label}]"
         )
         labels.append(f"[{label}]")
     filters.append("".join(labels) + f"concat=n={len(labels)}:v=1:a=0[outv]")
@@ -147,8 +150,8 @@ def render(video, audio, output, style):
     run([
         "ffmpeg", "-y", "-i", str(video), "-i", str(audio),
         "-filter_complex", graph, "-map", "[outv]", "-map", "1:a:0",
-        "-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "veryfast",
-        "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+        "-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "ultrafast",
+        "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
         "-movflags", "+faststart", str(output)
     ])
     return {"duration": round(duration, 2), "cuts": len(timeline)-1,
