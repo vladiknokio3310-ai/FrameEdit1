@@ -181,33 +181,46 @@ def render(video, audio, output, style):
     timeline = make_timeline(vd, ad, beats, cuts)
     if not timeline:
         raise RuntimeError("Could not create an edit timeline")
+
     grades = {
         "anime": "eq=contrast=1.16:saturation=1.28:brightness=0.015,unsharp=5:5:0.65:3:3:0",
         "dark": "eq=contrast=1.22:saturation=1.12:brightness=-0.025,unsharp=5:5:0.5",
         "clean": "eq=contrast=1.06:saturation=1.08,unsharp=5:5:0.35"
     }
-    filters = []
-    labels = []
-    filters.append("[0:v]split=" + str(len(timeline)) + "".join(f"[src{i}]" for i in range(len(timeline))))
+
+    # Render one segment at a time. A large FFmpeg split graph can exhaust
+    # Render's 512 MB free-instance memory on longer edits.
+    work = output.parent
+    segment_paths = []
     for i, (start, end) in enumerate(timeline):
-        label = f"v{i}"
-        filters.append(
-            f"[src{i}]trim=start={start:.3f}:end={end:.3f},setpts=PTS-STARTPTS,"
-            f"scale=720:1280:force_original_aspect_ratio=increase,"
-            f"crop=720:1280,fps=30,{grades.get(style, grades['anime'])}[{label}]"
-        )
-        labels.append(f"[{label}]")
-    filters.append("".join(labels) + f"concat=n={len(labels)}:v=1:a=0[outv]")
-    graph = ";".join(filters)
-    duration = sum(b-a for a,b in timeline)
+        segment = work / f"segment_{i:04d}.mp4"
+        segment_paths.append(segment)
+        duration = end - start
+        run([
+            "ffmpeg", "-y", "-ss", f"{start:.3f}", "-i", str(video),
+            "-t", f"{duration:.3f}", "-an",
+            "-vf", f"scale=720:1280:force_original_aspect_ratio=increase,"
+                   f"crop=720:1280,fps=30,{grades.get(style, grades['anime'])}",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "25",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            str(segment)
+        ])
+
+    concat_file = work / "segments.txt"
+    with concat_file.open("w", encoding="utf-8") as f:
+        for segment in segment_paths:
+            safe_path = str(segment).replace("'", "'\\''")
+            f.write(f"file '{safe_path}'\\n")
+
+    total_duration = sum(b - a for a, b in timeline)
     run([
-        "ffmpeg", "-y", "-i", str(video), "-i", str(audio),
-        "-filter_complex", graph, "-map", "[outv]", "-map", "1:a:0",
-        "-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "ultrafast",
-        "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
-        "-movflags", "+faststart", str(output)
+        "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_file),
+        "-i", str(audio), "-map", "0:v:0", "-map", "1:a:0",
+        "-t", f"{total_duration:.3f}", "-c:v", "copy",
+        "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
+        str(output)
     ])
-    return {"duration": round(duration, 2), "cuts": len(timeline)-1,
+    return {"duration": round(total_duration, 2), "cuts": len(timeline)-1,
             "audio_beats_detected": len(beats), "visual_changes_detected": len(cuts)}
 
 
