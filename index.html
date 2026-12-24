@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090a12"><title>FrameEdit — AI Anime Editor</title>
+<style>
+:root{color-scheme:dark;--bg:#090a12;--panel:#121522;--line:#272b40;--muted:#9ba2ba;--text:#f6f7ff;--violet:#8b5cf6;--cyan:#31d7e8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#30205b 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{width:min(920px,100%);margin:auto;padding:28px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px}.brand{font-weight:900;font-size:21px;letter-spacing:-.7px}.brand span{color:var(--cyan)}.status{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:6px 10px}
+.hero{margin-bottom:26px}.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}.hero h1{font-size:clamp(34px,8vw,58px);line-height:1.02;letter-spacing:-2px;margin:12px 0}.hero p{color:var(--muted);max-width:620px;margin:0}
+.panel{background:linear-gradient(145deg,#171a2a,#10121d);border:1px solid var(--line);border-radius:22px;padding:20px;margin:16px 0;box-shadow:0 18px 55px #0003}.panel h2{font-size:16px;margin:0 0 14px}.drop{display:block;border:1px dashed #555c7c;background:#0c0e18;border-radius:16px;padding:28px 14px;text-align:center;cursor:pointer}.drop:focus-within,.drop:hover{border-color:var(--cyan)}.drop strong{display:block;font-size:15px}.drop small{display:block;color:var(--muted);margin-top:5px}.drop input{max-width:100%;margin-top:14px;color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin-top:14px}.field label{font-size:12px;color:var(--muted)}input[type=text],input[type=password],input[type=number]{width:100%;background:#0b0d17;border:1px solid var(--line);color:var(--text);border-radius:11px;padding:12px;font:inherit;min-width:0}
+button{border:0;border-radius:12px;padding:14px 18px;background:linear-gradient(100deg,var(--violet),#5b7cff);color:white;font-weight:800;font-size:15px;width:100%;margin-top:18px;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.note{font-size:12px;color:var(--muted);margin-top:12px}.file-name{color:var(--cyan);font-size:13px;margin-top:10px;overflow-wrap:anywhere}.log{white-space:pre-wrap;overflow-wrap:anywhere;background:#080a12;border:1px solid var(--line);padding:12px;border-radius:12px;color:#c9d1ea;font-size:12px;min-height:44px;margin-top:14px}.bar{height:6px;background:#282c40;border-radius:99px;overflow:hidden;margin-top:12px;display:none}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--cyan));transition:width .2s}
+footer{color:#717992;text-align:center;font-size:11px;margin-top:30px}
+@media(max-width:560px){main{padding:20px 14px 40px}.row{grid-template-columns:1fr}.panel{padding:16px}.top{margin-bottom:28px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">FRAME<span>EDIT</span></div><div class="status" id="status">● API не подключён</div></header>
+<section class="hero"><div class="eyebrow">AI VIDEO WORKSPACE</div><h1>Твой эдит.<br><span style="color:var(--cyan)">Твой ритм.</span></h1><p>Загрузи видео и подготовь его для плавного монтажа. Сейчас доступен модуль RIFE для интерполяции кадров ×2; автоматическая сборка полноценного anime edit будет следующим этапом.</p></section>
+<section class="panel"><h2>01 / Исходное видео</h2><label class="drop"><strong>Выбери видео на телефоне</strong><small>MP4, MOV, WEBM · до 500 МБ</small><input id="video" type="file" accept="video/*"></label><div class="file-name" id="fileName">Файл не выбран</div>
+<p class="note">Режим обработки: RIFE ×2 · FP16 · оптимизация для GPU Tesla T4 (параметры задаются сервером).</p></section>
+<section class="panel"><h2>02 / Подключение RIFE-сервера</h2><div class="field"><label for="endpoint">Адрес API (Colab + Cloudflare Tunnel)</label><input id="endpoint" type="text" placeholder="https://....trycloudflare.com"></div><div class="field"><label for="apiKey">API-ключ</label><input id="apiKey" type="password" placeholder="Вставь ключ из своей Colab-сессии" autocomplete="off"></div><p class="note">Адрес Quick Tunnel меняется после перезапуска Colab. Ключ хранится только в памяти этой страницы и не отправляется никуда, кроме указанного API.</p><button id="check">Проверить соединение</button><button id="process">Улучшить плавность (RIFE ×2)</button><div class="bar" id="bar"><i id="progress"></i></div><div class="log" id="log">Ожидаю видео и подключение к серверу.</div></section>
+<footer>FRAMEEDIT · Экспериментальная сборка · Обработка выполняется на подключённом сервере</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);let selected=null;
+function api(){return $('endpoint').value.trim().replace(/\/+$/,'')}
+function log(s){$('log').textContent=s}
+$('video').addEventListener('change',e=>{selected=e.target.files[0]||null;$('fileName').textContent=selected?selected.name+' · '+(selected.size/1024/1024).toFixed(1)+' МБ':'Файл не выбран';});
+$('check').addEventListener('click',async()=>{if(!api()){log('Сначала вставь адрес API из Colab.');return} $('check').disabled=true;try{const r=await fetch(api()+'/health');if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();$('status').textContent='● API онлайн';log('Соединение установлено: '+JSON.stringify(d));}catch(e){$('status').textContent='● API недоступен';log('Не удалось подключиться: '+e.message+'\nПроверь, что Colab запущен и Cloudflare Tunnel активен.');}finally{$('check').disabled=false}});
+$('process').addEventListener('click',async()=>{if(!selected){log('Сначала выбери видео.');return}if(!api()){log('Вставь адрес API из Colab.');return}if(!$('apiKey').value.trim()){log('Вставь API-ключ из Colab.');return}if(selected.size>500*1024*1024){log('Файл больше 500 МБ.');return}
+const btn=$('process');btn.disabled=true;$('bar').style.display='block';$('progress').style.width='8%';log('Загружаю видео на RIFE-сервер. Не закрывай страницу…');
+try{const form=new FormData();form.append('video',selected);const response=await fetch(api()+'/process',{method:'POST',headers:{'x-api-key':$('apiKey').value.trim()},body:form});$('progress').style.width='75%';if(!response.ok){const t=await response.text();throw Error('HTTP '+response.status+': '+t.slice(0,500))}
+const blob=await response.blob();if(!blob.size)throw Error('Сервер вернул пустой файл');$('progress').style.width='100%';const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='frameedit-rife-x2.mp4';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);log('Готово! Видео обработано и скачивание началось. Размер: '+(blob.size/1024/1024).toFixed(1)+' МБ.');}
+catch(e){log('Ошибка обработки: '+e.message+'\nПроверь адрес, API-ключ и активность Colab.');$('progress').style.width='0%';}finally{btn.disabled=false}});
+</script></body></html>
