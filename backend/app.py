@@ -8,9 +8,11 @@ import cv2
 import numpy as np
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.background import BackgroundTask
 
 app = FastAPI(title="FrameEdit Render API", version="0.1.0")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type", "x-api-key"])
 MAX_BYTES = 500 * 1024 * 1024
 AUDIO_MAX = 80 * 1024 * 1024
 
