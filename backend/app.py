@@ -210,7 +210,7 @@ def render(video, audio, output, style):
     with concat_file.open("w", encoding="utf-8") as f:
         for segment in segment_paths:
             safe_path = str(segment).replace("'", "'\\''")
-            f.write(f"file '{safe_path}'\\n")
+            f.write(f"file '{safe_path}'\n")
 
     total_duration = sum(b - a for a, b in timeline)
     run([
