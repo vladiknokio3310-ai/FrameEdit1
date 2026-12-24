@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: frameedit-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: FRAMEEDIT_API_KEY
+        sync: false
