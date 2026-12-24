@@ -31,12 +31,35 @@ def run(cmd):
 
 
 def probe_duration(path):
+    # Container duration can be N/A for some phone-recorded media.
     p = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-         "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=duration",
+         "-of", "json", str(path)],
         capture_output=True, text=True, check=True
     )
-    return max(0.1, float(p.stdout.strip()))
+    import json
+    try:
+        data = json.loads(p.stdout or "{}")
+    except json.JSONDecodeError:
+        data = {}
+    values = []
+    raw = (data.get("format") or {}).get("duration")
+    if raw not in (None, "", "N/A"):
+        try:
+            values.append(float(raw))
+        except (TypeError, ValueError):
+            pass
+    for stream in data.get("streams") or []:
+        raw = stream.get("duration")
+        if raw not in (None, "", "N/A"):
+            try:
+                values.append(float(raw))
+            except (TypeError, ValueError):
+                pass
+    values = [v for v in values if np.isfinite(v) and v > 0]
+    if not values:
+        raise ValueError(f"Could not read media duration for {Path(path).name}")
+    return max(0.1, max(values))
 
 
 def audio_beats(path, duration):
