@@ -236,8 +236,10 @@ def health():
 
 @app.post("/edit")
 async def edit(video: UploadFile = File(...), audio: UploadFile = File(...),
-               style: str = Form(default="anime"), x_api_key: str = Header(default="")):
-    check_key(x_api_key)
+               style: str = Form(default="anime"), api_key: str = Form(default=""),
+               x_api_key: str = Header(default="")):
+    # Accept the key in multipart form to avoid browser CORS preflight on mobile.
+    check_key(api_key or x_api_key)
     if style not in {"anime", "dark", "clean"}:
         raise HTTPException(400, "Unknown style")
     work = Path(tempfile.mkdtemp(prefix="frameedit-"))
